@@ -68,6 +68,10 @@ pub(super) struct ExtraDeviceData {
     document_random_hasher_key: (u64, u64),
 }
 
+/// LEONTIQ PATCH: `env(safe-area-inset-*)` of the window: top, right, bottom, left (f32 bits, CSS px).
+/// Process-wide because the engine hosts a single window.
+pub static SAFE_AREA_INSETS: [AtomicU32; 4] = [const { AtomicU32::new(0) }; 4];
+
 #[derive(Debug, MallocSizeOf, Clone, PartialEq)]
 /// Data which Stylo uses to evaluate media queries
 pub struct MediaData {
@@ -561,7 +565,9 @@ impl Device {
 
     /// Returns safe area insets
     pub fn safe_area_insets(&self) -> SideOffsets2D<f32, CSSPixel> {
-        SideOffsets2D::zero()
+        // LEONTIQ PATCH: set by the embedder
+        let [t, r, b, l] = SAFE_AREA_INSETS.each_ref().map(|v| f32::from_bits(v.load(Ordering::Relaxed)));
+        SideOffsets2D::new(t, r, b, l)
     }
 
     /// Returns true if the given MIME type is supported
